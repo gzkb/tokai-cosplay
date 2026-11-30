@@ -57,6 +57,18 @@ def fmt(e):
         s += f"〜{b.month}/{b.day}（{W[b.weekday()]}）"
     return s
 
+GEAR = {
+ "outdoor": [("日焼け止め", "日焼け止め スプレー"), ("貼るカイロ", "貼るカイロ"), ("折りたたみ椅子", "折りたたみ 椅子 軽量"), ("レジャーシート", "レジャーシート 大判"), ("モバイルバッテリー", "モバイルバッテリー 大容量"), ("ウィッグ用ヘアスプレー", "ウィッグ ヘアスプレー")],
+ "studio": [("衣装ケース・ガーメントバッグ", "ガーメントバッグ 衣装"), ("メイク直しミラー", "卓上ミラー 折りたたみ"), ("ウィッグスタンド", "ウィッグスタンド"), ("ウィッグネット", "ウィッグネット"), ("安全ピン・ソーイングセット", "ソーイングセット 携帯"), ("モバイルバッテリー", "モバイルバッテリー 大容量")],
+ "event": [("貼るカイロ", "貼るカイロ"), ("ウィッグネット", "ウィッグネット"), ("モバイルバッテリー", "モバイルバッテリー 大容量"), ("レジャーシート", "レジャーシート 大判"), ("日焼け止め", "日焼け止め スプレー"), ("衣装ケース・キャリーバッグ", "キャリーバッグ 機内持ち込み")],
+ "photo": [("SDカード（UHS-II）", "SDカード UHS-II 128GB"), ("予備バッテリー", "カメラ 予備バッテリー"), ("レンズクリーナー", "レンズクリーニング ペン"), ("カメラ用ストラップ", "カメラストラップ"), ("カメラバッグ", "カメラバッグ 小型")],
+}
+def gear_block(kind):
+    def ul(k): return "<ul class=\"l\">" + "".join(f'<li><a href="{amz(q)}" rel="sponsored noopener" target="_blank">{esc(n)}</a></li>' for n, q in GEAR[k]) + "</ul>"
+    return ('<div class="pr">※このページにはアフィリエイトリンク（PR）を含みます。</div>'
+            '<h2>撮影に行く前の準備（コスプレイヤーさん向け）</h2><p class="lead">Amazonの検索結果へのリンクです。</p>' + ul(kind) +
+            '<h2>撮影する人向け</h2>' + ul("photo"))
+
 
 def venue_of(e):
     for kw, name, slug, area in VENUES:
@@ -237,6 +249,7 @@ def main():
 <li><a href="{amz('ウィッグネット')}" rel="sponsored noopener">ウィッグネット</a></li>
 <li><a href="{amz('モバイルバッテリー')}" rel="sponsored noopener">モバイルバッテリー</a></li>
 <li><a href="{amz('レジャーシート 大判')}" rel="sponsored noopener">レジャーシート</a></li></ul>
+<h2>撮影する人向け</h2><ul class="l">{"".join(f'<li><a href="{amz(q)}" rel="sponsored noopener">{n}</a></li>' for n,q in GEAR["photo"])}</ul>
 <h2>「公式で確認済み」の見方</h2><ul class="l"><li><span class="b ok">公式で確認済み</span> 公式サイトで日程を確認できたもの</li>
 <li><span class="b mid">主催の告知で確認</span> 主催者のSNSなどで告知を確認したもの</li>
 <li><span class="b ng">公式で未確認</span> 一覧サイトにだけ載っていて、公式でまだ確認できていないもの</li></ul>
@@ -267,6 +280,7 @@ document.querySelectorAll('.mon').forEach(s=>s.classList.toggle('hide',![...s.qu
 <p><a href="https://www.google.com/maps/search/?api=1&query={q}" rel="noopener" target="_blank">地図で場所を見る（Googleマップ）</a></p>
 <p>撮影のルール・更衣室・入場方法はイベントごとに違います。必ず各イベントの公式ページで確認してください。</p>
 <p><a href="../index.html">← イベント一覧へ戻る</a></p>"""
+        vb += gear_block("event")
         open(f"{OUT}/venues/{slug}.html", "w").write(page(f"{name}のコスプレイベント｜{SITE}", vb,
             f"{name}で開催予定のコスプレイベントの一覧です。", f"venues/{slug}.html", base))
     open(OUT + "/venues/index.html", "w").write(page(f"会場から探す｜{SITE}",
@@ -293,7 +307,7 @@ document.querySelectorAll('.mon').forEach(s=>s.classList.toggle('hide',![...s.qu
             q = quote(f["name"])
             vb = (f'<h1>{esc(f["name"])}</h1><p class="lead">{esc(f["pref"])}県 {esc(f["city"])}｜{esc(f["type"])}（{conf(f)}）</p><p>{esc(f["features"])}</p>{note}'
                   f'<ul class="l">{ul}</ul>{off}<p><a href="https://www.google.com/maps/search/?api=1&query={q}" rel="noopener" target="_blank">地図で場所を見る（Googleマップ）</a></p>'
-                  f'<p class="lead" style="font-size:.9rem">確認日：{esc(f["checked"])}。料金・営業時間・ルールは変わることがあります。</p><p><a href="index.html">← 施設の一覧へ戻る</a></p>')
+                  f'<p class="lead" style="font-size:.9rem">確認日：{esc(f["checked"])}。料金・営業時間・ルールは変わることがあります。</p>' + gear_block("studio" if f["type"] in ("スタジオ","レンタルスペース") else "outdoor") + '<p><a href="index.html">← 施設の一覧へ戻る</a></p>')
             open(f"{OUT}/facilities/{f['id']}.html", "w").write(page(f"{f['name']}｜コスプレ撮影｜{SITE}", vb,
                 f"{f['name']}（{f['pref']}県{f['city']}）のコスプレ撮影ルールとアクセス。", f"facilities/{f['id']}.html", base))
             fac_urls.append(f"facilities/{f['id']}.html")
